@@ -1,4 +1,5 @@
 import { Center, Flex, Text } from "@chakra-ui/react";
+import { memo } from "react";
 import { useAtomValue } from "jotai";
 
 import { CurrentTunicCharacter } from "../../atom/TunicLanguageAtom/TunicLanguageAtom";
@@ -8,7 +9,7 @@ import {
 } from "../../modules/LanguageParer/LanguageParser";
 import { TunicCharacterRenderer } from "../TunicCharacterRenderer/TunicCharacterRenderer";
 
-export const CurrentTunicCharacterDisplay = () => {
+export const CurrentTunicCharacterDisplay = memo(() => {
   const { consonants, vowels, isReverse } = useAtomValue(CurrentTunicCharacter);
 
   return (
@@ -38,4 +39,4 @@ export const CurrentTunicCharacterDisplay = () => {
       </Text>
     </Flex>
   );
-};
+});

@@ -1,4 +1,5 @@
 import { Button, Flex, Heading, Text } from "@chakra-ui/react";
+import { useCallback, useMemo } from "react";
 import { useAtom, useAtomValue } from "jotai";
 
 import {
@@ -8,7 +9,7 @@ import {
 import { TunicCharacter } from "./atom/TunicLanguageAtom/TunicLanguageAtom.model";
 import { CurrentTunicCharacterDisplay } from "./components/CurrentTunicCharacterDisplay/CurrentTunicCharacterDisplay";
 import { TunicCharacterRenderer } from "./components/TunicCharacterRenderer/TunicCharacterRenderer";
-import { TunicCharacterVirtualKeyboard } from "./components/\bTunicCharacterVirtualKeyboard/TunicCharacterVirtualKeyboard";
+import { TunicCharacterVirtualKeyboard } from "./components/TunicCharacterVirtualKeyboard/TunicCharacterVirtualKeyboard";
 import {
   parsingConsonantsToIPA,
   parsingVowelsToIPA,
@@ -39,15 +40,7 @@ export default function App() {
     setCurrentTunicWord(currentTunicWord.slice(0, -1));
   };
 
-  const linkToIpaReader = () => {
-    window.open(
-      `http://ipa-reader.xyz/?text=${word
-        .map(character => parsingCharacter(character))
-        .join("")}`
-    );
-  };
-
-  const parsingCharacter = (character: TunicCharacter) => {
+  const parsingCharacter = useCallback((character: TunicCharacter) => {
     let result = "";
 
     if (character.consonants.length === 0 && character.vowels.length === 0) {
@@ -63,7 +56,25 @@ export default function App() {
     }
 
     return result;
-  };
+  }, []);
+
+  const parsedWord = useMemo(
+    () => word.map((character, index) => ({
+      id: `${index}-${character.consonants.join()}-${character.vowels.join()}-${character.isReverse ?? false}`,
+      character,
+      parsed: parsingCharacter(character)
+    })),
+    [word, parsingCharacter]
+  );
+
+  const displayText = useMemo(
+    () => parsedWord.map(({ parsed }) => parsed).join(""),
+    [parsedWord]
+  );
+
+  const linkToIpaReader = useCallback(() => {
+    window.open(`http://ipa-reader.xyz/?text=${displayText}`);
+  }, [displayText]);
 
   return (
     <Flex direction="column" textAlign="center">
@@ -76,22 +87,20 @@ export default function App() {
         <Flex direction="column" width="100%">
           <Text>Result</Text>
           <Flex direction="row" width="100%" justifyContent="center">
-            {word.map((character, index) => {
-              return (
-                <TunicCharacterRenderer
-                  key={index}
-                  width={40}
-                  height={70}
-                  isReversePoint={character.isReverse}
-                  consonants={character.consonants}
-                  vowels={character.vowels}
-                  lineColor="#D5D5D5"
-                  isDrawingFrame={false}
-                />
-              );
-            })}
+            {parsedWord.map(({ id, character }) => (
+              <TunicCharacterRenderer
+                key={id}
+                width={40}
+                height={70}
+                isReversePoint={character.isReverse}
+                consonants={character.consonants}
+                vowels={character.vowels}
+                lineColor="#D5D5D5"
+                isDrawingFrame={false}
+              />
+            ))}
           </Flex>
-          <Text>{word.map(character => parsingCharacter(character))}</Text>
+          <Text>{displayText}</Text>
         </Flex>
       </Flex>
       <Flex

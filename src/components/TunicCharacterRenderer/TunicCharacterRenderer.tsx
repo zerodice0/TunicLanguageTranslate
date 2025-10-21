@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import styled from "styled-components";
 
 import {
@@ -12,7 +12,7 @@ const Canvas = styled.canvas`
   border-radius: 5px;
 `;
 
-export const TunicCharacterRenderer = ({
+export const TunicCharacterRenderer = memo(({
   width,
   height,
   columnCount = 9,
@@ -61,11 +61,11 @@ export const TunicCharacterRenderer = ({
     return () => {
       canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     };
-  });
+  }, [consonants, vowels, lineColor, lineWidth, isReversePoint, isDrawingFrame, rows, columns, width, height]);
 
   return (
     <div>
       <Canvas ref={canvasRef} width={width} height={height} />
     </div>
   );
-};
+});

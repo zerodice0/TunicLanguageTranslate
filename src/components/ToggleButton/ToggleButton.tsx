@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { TunicCharacterRenderer } from "../TunicCharacterRenderer/TunicCharacterRenderer";
 import {
@@ -12,7 +12,7 @@ import {
   isValidRgbCode,
 } from "./ToggleButton.viewModel";
 
-export const ToggleButton = ({
+export const ToggleButton = memo(({
   normal,
   hovered = { ...normal },
   toggled = { ...normal },
@@ -32,31 +32,35 @@ export const ToggleButton = ({
   const radius = normal.radius ?? 5;
   const [isHovered, setHovered] = useState(false);
 
-  const pickCurrentState = (): ToggleButtonPropsState => {
-    let _current: ToggleButtonPropsState = normal;
+  const pickCurrentState = useCallback((): ToggleButtonPropsState => {
+    if (isDisabled) return disabled;
+    if (isToggled) return toggled;
+    if (isHovered) return hovered;
+    return normal;
+  }, [isDisabled, isToggled, isHovered, normal, disabled, toggled, hovered]);
 
-    if (isDisabled) {
-      _current = disabled;
-    } else if (isToggled) {
-      _current = toggled;
-    } else if (isHovered) {
-      _current = hovered;
-    }
+  const defaultShadowColor = useMemo(() => ({
+    shadow: "#a6a6a6",
+    base: color,
+    highlight: "#ffffff",
+  }), [color]);
 
-    return _current;
-  };
+  const { shadow, highlight } = useMemo(
+    () => calculateShadowColors(color, intensity) ?? defaultShadowColor,
+    [color, intensity, defaultShadowColor]
+  );
 
-  const getLineColor = () => {
+  const lineColor = useMemo(() => {
     const _current = pickCurrentState();
     return _current.lineColor ?? color;
-  };
+  }, [pickCurrentState, color]);
 
-  const getBackground = () => {
+  const background = useMemo(() => {
     const _current = pickCurrentState();
     return _current.color ?? color;
-  };
+  }, [pickCurrentState, color]);
 
-  const getShadow = () => {
+  const shadowStyle = useMemo(() => {
     const _current = pickCurrentState();
 
     const _colors = calculateShadowColors(
@@ -70,20 +74,18 @@ export const ToggleButton = ({
       _colors?.shadow ?? shadow,
       _colors?.highlight ?? highlight,
       _current.isReverseShadow ?? false
-    );
-  };
+    ).join(", ");
+  }, [pickCurrentState, color, intensity, distance, blur, shadow, highlight]);
+
+  const handleClick = useCallback(() => {
+    if (!isDisabled && onClick) {
+      onClick(isToggled, vowels[0]);
+    }
+  }, [isDisabled, onClick, isToggled, vowels]);
 
   if (normal.color && !isValidRgbCode(normal.color)) {
     console.warn("Color is not valid, default color(#dddddd) is used.");
   }
-
-  const defaultShadowColor = {
-    shadow: "#a6a6a6",
-    base: color,
-    highlight: "#ffffff",
-  };
-  const { shadow, highlight } =
-    calculateShadowColors(color, intensity) ?? defaultShadowColor;
 
   return (
     <ToggleButtonStyled
@@ -91,26 +93,22 @@ export const ToggleButton = ({
       blur={blur}
       padding={padding}
       radius={radius}
-      color={getBackground()}
-      shadow={getShadow().join(", ")}
+      color={background}
+      shadow={shadowStyle}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-      onClick={() => {
-        if (!isDisabled && onClick) {
-          onClick(isToggled, vowels[0]);
-        }
-      }}
+      onClick={handleClick}
     >
       <TunicCharacterRenderer
         width={50}
         height={75}
         consonants={consonants}
         vowels={vowels}
-        lineColor={getLineColor()}
+        lineColor={lineColor}
         lineWidth={1}
         isReversePoint={isReversePoint}
         isDrawingFrame={true}
       />
     </ToggleButtonStyled>
   );
-};
+});
