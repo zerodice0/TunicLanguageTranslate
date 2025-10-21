@@ -23,7 +23,7 @@ export const drawLines = (
   lines: Line[],
   options?: Options
 ) => {
-  lines.map(line => drawLine(context, line, options));
+  lines.forEach(line => drawLine(context, line, options));
 };
 
 export const drawPoint = (

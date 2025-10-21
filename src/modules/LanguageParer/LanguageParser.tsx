@@ -1,18 +1,29 @@
 import { predefinedConsonants, predefinedVowels } from "./LanguageParser.model";
 
-const isSameArray = (a: number[], b: number[]) => {
-  a.sort((_a, _b) => _a - _b);
-  b.sort((_a, _b) => _a - _b);
+// Create Maps for O(1) lookup performance
+const consonantMap = new Map(
+  predefinedConsonants.map(c => [
+    c.list.slice().sort((a, b) => a - b).join(','),
+    c.ipa
+  ])
+);
 
-  return a.length === b.length && a.every((_a, index) => _a === b[index]);
+const vowelMap = new Map(
+  predefinedVowels.map(v => [
+    v.list.slice().sort((a, b) => a - b).join(','),
+    v.ipa
+  ])
+);
+
+export const parsingConsonantsToIPA = (consonants: number[]) => {
+  const key = [...consonants].sort((a, b) => a - b).join(',');
+  return consonantMap.get(key) ?? "";
 };
 
-export const parsingConsonantsToIPA = (consonants: number[]) =>
-  predefinedConsonants.filter(data => isSameArray(consonants, data.list))[0]
-    ?.ipa ?? "";
-
-export const parsingVowelsToIPA = (vowels: number[]) =>
-  predefinedVowels.filter(data => isSameArray(vowels, data.list))[0]?.ipa ?? "";
+export const parsingVowelsToIPA = (vowels: number[]) => {
+  const key = [...vowels].sort((a, b) => a - b).join(',');
+  return vowelMap.get(key) ?? "";
+};
 
 export const isExistConsonants = (consonants: number[]) =>
   predefinedConsonants.some(data =>
